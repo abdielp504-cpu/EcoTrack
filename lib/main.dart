@@ -92,44 +92,46 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: ThemeData(useMaterial3: true),
-      home: Scaffold(
-        body: IndexedStack(
-          index: _paginaSeleccionada,
-          children: [
-            ListaReportesView(controller: _reporteController),
-            AlertaImpactoView(controller: _alertaImpactoController),
-          ],
-        ),
-        floatingActionButton: _paginaSeleccionada == 0
-            ? FloatingActionButton.extended(
-                onPressed: _abrirFormulario,
-                icon: const Icon(Icons.add),
-                label: const Text('Nuevo reporte'),
-              )
-            : null,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _paginaSeleccionada,
-          onDestinationSelected: (index) {
-            setState(() => _paginaSeleccionada = index);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.assignment_outlined),
-              selectedIcon: Icon(Icons.assignment),
-              label: 'Reportes',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.warning_amber_outlined),
-              selectedIcon: Icon(Icons.warning_amber),
-              label: 'Impacto',
-            ),
-          ],
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: IndexedStack(
+            index: _paginaSeleccionada,
+            children: [
+              ListaReportesView(controller: _reporteController),
+              AlertaImpactoView(controller: _alertaImpactoController),
+            ],
+          ),
+          floatingActionButton: _paginaSeleccionada == 0
+              ? FloatingActionButton.extended(
+                  onPressed: () => _abrirFormulario(context),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Nuevo reporte'),
+                )
+              : null,
+          bottomNavigationBar: NavigationBar(
+            selectedIndex: _paginaSeleccionada,
+            onDestinationSelected: (index) {
+              setState(() => _paginaSeleccionada = index);
+            },
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.assignment_outlined),
+                selectedIcon: Icon(Icons.assignment),
+                label: 'Reportes',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.warning_amber_outlined),
+                selectedIcon: Icon(Icons.warning_amber),
+                label: 'Impacto',
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  void _abrirFormulario() {
+  void _abrirFormulario(BuildContext context) {
     unawaited(
       Navigator.of(context).push<void>(
         MaterialPageRoute<void>(
