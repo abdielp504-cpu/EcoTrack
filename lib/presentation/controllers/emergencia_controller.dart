@@ -1,17 +1,27 @@
 import 'dart:async';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:ecotrack_rutasegura/data/services/notification_service.dart';
+import 'package:ecotrack_rutasegura/domain/services/notificador.dart';
 import 'package:flutter/foundation.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 class EmergenciaController extends ChangeNotifier {
-  EmergenciaController(NotificationService notificaciones)
-    : _notificaciones = notificaciones;
+  EmergenciaController(
+    NotificationService notificaciones, {
+    Notificador? notificador,
+    AudioPlayer? player,
+  }) : _notificaciones = notificador ?? notificaciones {
+    _player = player;
+  }
 
   static const double _umbralImpacto = 15.0;
+  static const Duration _cooldownAlerta = Duration(seconds: 5);
 
-  final NotificationService _notificaciones;
+  final Notificador _notificaciones;
   StreamSubscription<AccelerometerEvent>? _suscripcionAcelerometro;
+  AudioPlayer? _player;
+  DateTime? _ultimaAlerta;
   bool _alertaActiva = false;
   bool _disposed = false;
   String? _mensajeError;
@@ -22,6 +32,7 @@ class EmergenciaController extends ChangeNotifier {
   void iniciar() {
     if (_disposed || _suscripcionAcelerometro != null) return;
 
+    _player ??= AudioPlayer();
     _suscripcionAcelerometro = accelerometerEventStream().listen(
       (evento) {
         if (evento.x.abs() > _umbralImpacto ||
@@ -45,6 +56,10 @@ class EmergenciaController extends ChangeNotifier {
     if (!_alertaActiva) return;
     _alertaActiva = false;
     notifyListeners();
+    final player = _player;
+    if (player != null) {
+      unawaited(_detenerReproductor(player));
+    }
   }
 
   void cancelar() {
@@ -53,24 +68,76 @@ class EmergenciaController extends ChangeNotifier {
     if (suscripcion != null) {
       unawaited(_cancelarSuscripcion(suscripcion));
     }
+
+    final player = _player;
+    _player = null;
+    if (player != null) {
+      unawaited(_liberarReproductor(player));
+    }
   }
+
+  void detener() => cancelar();
+
+  void descartarAlerta() => silenciarAlerta();
 
   void _dispararAlerta() {
     if (_disposed || _alertaActiva) return;
     _alertaActiva = true;
     notifyListeners();
+
+    final ahora = DateTime.now();
+    final ultimaAlerta = _ultimaAlerta;
+    // El enfriamiento evita repetir sonidos y notificaciones, no la alerta visual.
+    if (ultimaAlerta != null &&
+        ahora.difference(ultimaAlerta) < _cooldownAlerta) {
+      return;
+    }
+    _ultimaAlerta = ahora;
+
     unawaited(_mostrarNotificacion());
+
+    final player = _player;
+    if (player != null) {
+      unawaited(_reproducirSonido(player));
+    }
   }
 
   Future<void> _mostrarNotificacion() async {
     try {
-      await _notificaciones.mostrar(
-        titulo: '¡Alerta de impacto!',
-        cuerpo: 'Se detectó una sacudida. Verifica que estés bien.',
+      await _notificaciones.mostrarNotificacion(
+        '¡Alerta de impacto!',
+        'Se detectó una sacudida. Verifica que estés bien.',
       );
     } catch (error, stackTrace) {
       _actualizarError('No se pudo mostrar la notificación: $error');
       debugPrint('Error de notificación: $error\n$stackTrace');
+    }
+  }
+
+  Future<void> _reproducirSonido(AudioPlayer player) async {
+    try {
+      await player.play(AssetSource('audio/alerta.mp3'));
+    } catch (error, stackTrace) {
+      _actualizarError('No se pudo reproducir la alerta: $error');
+      debugPrint('Error de audio: $error\n$stackTrace');
+    }
+  }
+
+  Future<void> _detenerReproductor(AudioPlayer player) async {
+    try {
+      await player.stop();
+    } catch (error, stackTrace) {
+      _actualizarError('No se pudo silenciar la alerta: $error');
+      debugPrint('Error al silenciar audio: $error\n$stackTrace');
+    }
+  }
+
+  Future<void> _liberarReproductor(AudioPlayer player) async {
+    try {
+      await player.dispose();
+    } catch (error, stackTrace) {
+      _actualizarError('No se pudo liberar el reproductor: $error');
+      debugPrint('Error al liberar audio: $error\n$stackTrace');
     }
   }
 
