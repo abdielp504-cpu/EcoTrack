@@ -1,20 +1,19 @@
 // ignore_for_file: prefer_initializing_formals
 
-import 'package:ecotrack_rutasegura/data/dao/reporte_dao.dart';
-import 'package:ecotrack_rutasegura/data/models/reporte_model.dart';
-import 'package:ecotrack_rutasegura/data/remote/reporte_remote_source.dart';
 import 'package:ecotrack_rutasegura/domain/entities/reporte.dart';
+import 'package:ecotrack_rutasegura/domain/repositories/reporte_repository.dart';
+import 'package:ecotrack_rutasegura/domain/services/notificador.dart';
 import 'package:flutter/foundation.dart';
 
 class ReporteController extends ChangeNotifier {
   ReporteController({
-    required ReporteDao reporteDao,
-    required ReporteRemoteSource reporteRemoteSource,
-  }) : _reporteDao = reporteDao,
-       _reporteRemoteSource = reporteRemoteSource;
+    required ReporteRepository reporteRepository,
+    required Notificador notificador,
+  }) : _reporteRepository = reporteRepository,
+       _notificador = notificador;
 
-  final ReporteDao _reporteDao;
-  final ReporteRemoteSource _reporteRemoteSource;
+  final ReporteRepository _reporteRepository;
+  final Notificador _notificador;
 
   final List<Reporte> _todos = <Reporte>[];
   List<Reporte> _reportes = <Reporte>[];
@@ -25,6 +24,7 @@ class ReporteController extends ChangeNotifier {
   List<Reporte> get reportes => List<Reporte>.unmodifiable(_reportes);
   bool get isLoading => _isLoading;
   String? get mensajeError => _mensajeError;
+  int? get prioridadFiltrada => _prioridadFiltrada;
 
   Future<void> cargar() async {
     if (_isLoading) {
@@ -36,10 +36,9 @@ class ReporteController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final modelos = await _reporteDao.obtenerTodos();
       _todos
         ..clear()
-        ..addAll(modelos.map((modelo) => modelo.toEntity()));
+        ..addAll(await _reporteRepository.obtenerTodos());
       _aplicarFiltro();
     } catch (error) {
       _mensajeError = 'No se pudieron cargar los reportes: $error';
@@ -53,9 +52,12 @@ class ReporteController extends ChangeNotifier {
     _mensajeError = null;
 
     try {
-      final modelo = ReporteModel.fromEntity(reporte);
-      await _reporteDao.insertar(modelo);
+      await _reporteRepository.agregar(reporte);
       await cargar();
+      await _notificador.mostrarNotificacion(
+        'Reporte registrado',
+        'Se guardó el reporte ${reporte.codigo}.',
+      );
     } catch (error) {
       _mensajeError = 'No se pudo agregar el reporte: $error';
       notifyListeners();
@@ -72,19 +74,13 @@ class ReporteController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final pendientes = await _reporteDao.obtenerNoSincronizados();
-
-      for (final reporte in pendientes) {
-        await _reporteRemoteSource.subirReporte(reporte.toMap());
-
-        final id = reporte.id;
-        if (id != null) {
-          await _reporteDao.marcarSincronizado(id);
-        }
-      }
-
+      final cantidad = await _reporteRepository.sincronizar();
       _isLoading = false;
       await cargar();
+      await _notificador.mostrarNotificacion(
+        'Sincronización completada',
+        'Se sincronizaron $cantidad reportes.',
+      );
     } catch (error) {
       _mensajeError = 'No hay red o falló la sincronización: $error';
       _isLoading = false;

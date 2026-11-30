@@ -9,6 +9,10 @@ class ReporteRemoteSource {
   final http.Client _client;
   final Uri _endpoint = Uri.parse('https://jsonplaceholder.typicode.com/posts');
 
+  void close() {
+    _client.close();
+  }
+
   Future<void> subirReporte(
     Map<String, dynamic> reporte, {
     String token = 'demo-token',
