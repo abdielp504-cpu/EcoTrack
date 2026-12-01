@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="220" viewBox="0 0 920 220" role="img" aria-labelledby="title description">
+  <title id="title">Resultado de flutter test</title>
+  <desc id="description">La suite de 15 pruebas terminó con All tests passed.</desc>
+  <rect width="920" height="220" rx="12" fill="#111827"/>
+  <path d="M0 12a12 12 0 0 1 12-12h896a12 12 0 0 1 12 12v32H0z" fill="#1f2937"/>
+  <circle cx="24" cy="22" r="6" fill="#f87171"/>
+  <circle cx="46" cy="22" r="6" fill="#fbbf24"/>
+  <circle cx="68" cy="22" r="6" fill="#34d399"/>
+  <text x="90" y="27" fill="#d1d5db" font-family="Consolas, monospace" font-size="14">Flutter test — resultado de ejecución</text>
+  <text x="28" y="82" fill="#93c5fd" font-family="Consolas, monospace" font-size="16">&gt; flutter test --reporter expanded</text>
+  <text x="28" y="122" fill="#9ca3af" font-family="Consolas, monospace" font-size="15">Ejecutando pruebas...</text>
+  <text x="28" y="170" fill="#86efac" font-family="Consolas, monospace" font-size="22">00:10 +15: All tests passed!</text>
+</svg>
