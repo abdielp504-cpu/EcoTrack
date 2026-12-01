@@ -33,6 +33,24 @@ void main() {
     expect(repositorio.reportes, isEmpty);
   });
 
+  testWidgets('muestra el formato requerido para un código inválido', (
+    tester,
+  ) async {
+    final controlador = ReporteController(
+      reporteRepository: FakeReporteRepository(),
+      notificador: _FakeNotificador(),
+    );
+    addTearDown(controlador.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(home: FormularioReporteView(controller: controlador)),
+    );
+    await tester.enterText(find.byKey(const Key('campo_codigo')), 'abc');
+    await tester.pump();
+
+    expect(find.text('Formato inválido (ej. ABC-1234)'), findsOneWidget);
+  });
+
   testWidgets('envía un reporte válido y limpia el formulario', (tester) async {
     final repositorio = FakeReporteRepository();
     final controlador = ReporteController(
@@ -45,38 +63,43 @@ void main() {
       MaterialApp(home: FormularioReporteView(controller: controlador)),
     );
 
-    final camposTexto = find.byType(TextFormField);
-    await tester.enterText(camposTexto.at(0), 'ABC-1234');
-    await tester.enterText(camposTexto.at(1), 'Bache en la ruta');
+    final codigo = find.byKey(const Key('campo_codigo'));
+    final titulo = find.byKey(const Key('campo_titulo'));
+    final descripcion = find.byKey(const Key('campo_descripcion'));
+    await tester.enterText(codigo, 'ABC-1234');
+    await tester.enterText(titulo, 'Bache');
+    await tester.enterText(descripcion, 'Bache en la ruta');
 
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byKey(const Key('campo_categoria')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mantenimiento').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('campo_prioridad')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('3').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(CheckboxListTile));
+    await tester.tap(find.byKey(const Key('chk_terminos')));
     await tester.pump();
 
     final botonEnviar = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Enviar reporte'),
+      find.byKey(const Key('btn_enviar')),
     );
     expect(botonEnviar.onPressed, isNotNull);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Enviar reporte'));
+    await tester.tap(find.byKey(const Key('btn_enviar')));
     await tester.pumpAndSettle();
 
     expect(repositorio.reportes, hasLength(1));
     expect(repositorio.reportes.single.codigo, 'ABC-1234');
+    expect(repositorio.reportes.single.titulo, 'Bache');
     expect(repositorio.reportes.single.descripcion, 'Bache en la ruta');
+    expect(repositorio.reportes.single.categoria, 'Mantenimiento');
     expect(repositorio.reportes.single.prioridad, 3);
-    expect(
-      tester.widget<TextFormField>(camposTexto.at(0)).controller!.text,
-      isEmpty,
-    );
-    expect(
-      tester.widget<TextFormField>(camposTexto.at(1)).controller!.text,
-      isEmpty,
-    );
+    expect(tester.widget<TextFormField>(codigo).controller!.text, isEmpty);
+    expect(tester.widget<TextFormField>(titulo).controller!.text, isEmpty);
+    expect(tester.widget<TextFormField>(descripcion).controller!.text, isEmpty);
     expect(tester.takeException(), isNull);
   });
 }

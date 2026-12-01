@@ -15,7 +15,9 @@ void main() {
       Reporte crearReporteInvalido() {
         return Reporte(
           codigo: 'ABC-1234',
+          titulo: 'Impacto',
           descripcion: 'Impacto detectado',
+          categoria: 'Incidente',
           prioridad: 6,
           fecha: fecha,
           sincronizado: false,
@@ -31,8 +33,10 @@ void main() {
       final original = ReporteModel(
         id: 7,
         codigo: 'ABC-1234',
+        titulo: 'Impacto',
         descripcion: 'Impacto detectado',
-        prioridad: 4,
+        categoria: 'Incidente',
+        prioridad: 3,
         fecha: DateTime(2026, 11, 29, 12, 30),
         sincronizado: true,
       );
@@ -43,7 +47,9 @@ void main() {
       // Assert
       expect(restaurado.id, original.id);
       expect(restaurado.codigo, original.codigo);
+      expect(restaurado.titulo, original.titulo);
       expect(restaurado.descripcion, original.descripcion);
+      expect(restaurado.categoria, original.categoria);
       expect(restaurado.prioridad, original.prioridad);
       expect(restaurado.fecha, original.fecha);
       expect(restaurado.sincronizado, original.sincronizado);
@@ -64,7 +70,9 @@ void main() {
       controller.addListener(() => notificaciones++);
       final reporte = Reporte(
         codigo: 'ABC-1234',
+        titulo: 'Impacto',
         descripcion: 'Impacto detectado',
+        categoria: 'Incidente',
         prioridad: 3,
         fecha: DateTime(2026, 11, 29),
         sincronizado: false,
