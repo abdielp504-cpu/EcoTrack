@@ -24,30 +24,35 @@ void main() {
     );
 
     // Act
-    await tester.enterText(find.byType(TextFormField).at(0), 'ABC-1234');
+    await tester.enterText(find.byKey(const Key('campo_codigo')), 'ABC-1234');
+    await tester.enterText(find.byKey(const Key('campo_titulo')), 'Impacto');
     await tester.enterText(
-      find.byType(TextFormField).at(1),
+      find.byKey(const Key('campo_descripcion')),
       'Impacto detectado',
     );
-    await tester.tap(find.byType(DropdownButtonFormField<int>));
+    await tester.tap(find.byKey(const Key('campo_categoria')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Incidente').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('campo_prioridad')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('3').last);
     await tester.pump();
 
     final botonAntesDeAceptar = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Enviar reporte'),
+      find.byKey(const Key('btn_enviar')),
     );
 
     // Assert
     expect(botonAntesDeAceptar.onPressed, isNull);
 
     // Act
-    await tester.tap(find.text('Acepto los términos de seguridad'));
+    await tester.tap(find.byKey(const Key('chk_terminos')));
     await tester.pump();
 
     // Assert
     final botonTrasAceptar = tester.widget<FilledButton>(
-      find.widgetWithText(FilledButton, 'Enviar reporte'),
+      find.byKey(const Key('btn_enviar')),
     );
     expect(botonTrasAceptar.onPressed, isNotNull);
   });
@@ -78,7 +83,9 @@ void main() {
         Reporte(
           id: 1,
           codigo: 'ABC-1234',
+          titulo: 'Reporte para probar el catálogo',
           descripcion: 'Reporte para probar el catálogo',
+          categoria: 'Entrega',
           prioridad: 2,
           fecha: DateTime(2026, 11, 29),
           sincronizado: false,

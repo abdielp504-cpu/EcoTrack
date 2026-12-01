@@ -16,14 +16,18 @@ void main() {
     final repository = FakeReporteRepository([
       Reporte(
         codigo: 'ABC-1234',
+        titulo: 'Prioridad baja',
         descripcion: 'Prioridad baja',
+        categoria: 'Entrega',
         prioridad: 1,
         fecha: DateTime(2026, 11, 30),
         sincronizado: false,
       ),
       Reporte(
         codigo: 'DEF-5678',
+        titulo: 'Prioridad alta',
         descripcion: 'Prioridad alta',
+        categoria: 'Incidente',
         prioridad: 3,
         fecha: DateTime(2026, 11, 30),
         sincronizado: false,
