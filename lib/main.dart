@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:ecotrack_rutasegura/data/dao/reporte_dao.dart';
-import 'package:ecotrack_rutasegura/data/remote/reporte_remote_source.dart';
+import 'package:ecotrack_rutasegura/data/local/reporte_dao.dart';
+import 'package:ecotrack_rutasegura/data/remote/api_service.dart';
 import 'package:ecotrack_rutasegura/data/repositories/reporte_repository_impl.dart';
 import 'package:ecotrack_rutasegura/data/services/background_service.dart';
-import 'package:ecotrack_rutasegura/data/services/notificacion_service.dart';
-import 'package:ecotrack_rutasegura/presentation/controllers/alerta_impacto_controller.dart';
+import 'package:ecotrack_rutasegura/data/services/notification_service.dart';
+import 'package:ecotrack_rutasegura/presentation/controllers/emergencia_controller.dart';
 import 'package:ecotrack_rutasegura/presentation/controllers/reporte_controller.dart';
-import 'package:ecotrack_rutasegura/presentation/views/alerta_impacto_view.dart';
+import 'package:ecotrack_rutasegura/presentation/views/emergencia_view.dart';
 import 'package:ecotrack_rutasegura/presentation/views/formulario_reporte_view.dart';
 import 'package:ecotrack_rutasegura/presentation/views/lista_reportes_view.dart';
 import 'package:flutter/foundation.dart';
@@ -26,26 +26,27 @@ Future<void> main() async {
     return true;
   };
 
-  await NotificacionService.instance.inicializar();
-  await inicializarServicioEnSegundoPlano();
+  final notificaciones = NotificationService.instance;
+  await notificaciones.inicializar();
+  await registrarTareaPeriodica();
 
   final reporteDao = ReporteDao();
-  final reporteRemoteSource = ReporteRemoteSource();
-  final reporteRepository = ReporteRepositoryImpl(
-    reporteDao: reporteDao,
-    reporteRemoteSource: reporteRemoteSource,
+  final apiService = ApiService();
+  final reporteRepository = ReporteRepositoryImpl.conApi(
+    reporteDao,
+    apiService,
   );
   final reporteController = ReporteController(
     reporteRepository: reporteRepository,
-    notificador: NotificacionService.instance,
+    notificador: notificaciones,
   );
-  final alertaImpactoController = AlertaImpactoController();
+  final emergenciaController = EmergenciaController(notificaciones);
 
   runApp(
     MyApp(
       reporteController: reporteController,
       reporteRepository: reporteRepository,
-      alertaImpactoController: alertaImpactoController,
+      emergenciaController: emergenciaController,
     ),
   );
 }
@@ -55,12 +56,12 @@ class MyApp extends StatefulWidget {
     super.key,
     required this.reporteController,
     required this.reporteRepository,
-    required this.alertaImpactoController,
+    required this.emergenciaController,
   });
 
   final ReporteController reporteController;
   final ReporteRepositoryImpl reporteRepository;
-  final AlertaImpactoController alertaImpactoController;
+  final EmergenciaController emergenciaController;
 
   @override
   State<MyApp> createState() => _MyAppState();
@@ -70,20 +71,20 @@ class _MyAppState extends State<MyApp> {
   int _paginaSeleccionada = 0;
   late final ReporteController _reporteController;
   late final ReporteRepositoryImpl _reporteRepository;
-  late final AlertaImpactoController _alertaImpactoController;
+  late final EmergenciaController _emergenciaController;
 
   @override
   void initState() {
     super.initState();
     _reporteController = widget.reporteController;
     _reporteRepository = widget.reporteRepository;
-    _alertaImpactoController = widget.alertaImpactoController;
+    _emergenciaController = widget.emergenciaController;
   }
 
   @override
   void dispose() {
     _reporteController.dispose();
-    _alertaImpactoController.dispose();
+    _emergenciaController.dispose();
     _reporteRepository.close();
     super.dispose();
   }
@@ -98,7 +99,7 @@ class _MyAppState extends State<MyApp> {
             index: _paginaSeleccionada,
             children: [
               ListaReportesView(controller: _reporteController),
-              AlertaImpactoView(controller: _alertaImpactoController),
+              EmergenciaView(controller: _emergenciaController),
             ],
           ),
           floatingActionButton: _paginaSeleccionada == 0
