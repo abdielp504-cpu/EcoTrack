@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:ecotrack_rutasegura/data/local/reporte_dao.dart';
 import 'package:ecotrack_rutasegura/data/remote/api_service.dart';
 import 'package:ecotrack_rutasegura/data/repositories/reporte_repository_impl.dart';
@@ -7,9 +5,7 @@ import 'package:ecotrack_rutasegura/data/services/background_service.dart';
 import 'package:ecotrack_rutasegura/data/services/notification_service.dart';
 import 'package:ecotrack_rutasegura/presentation/controllers/emergencia_controller.dart';
 import 'package:ecotrack_rutasegura/presentation/controllers/reporte_controller.dart';
-import 'package:ecotrack_rutasegura/presentation/views/emergencia_view.dart';
-import 'package:ecotrack_rutasegura/presentation/views/formulario_reporte_view.dart';
-import 'package:ecotrack_rutasegura/presentation/views/lista_reportes_view.dart';
+import 'package:ecotrack_rutasegura/presentation/views/navegacion_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -68,7 +64,6 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
-  int _paginaSeleccionada = 0;
   late final ReporteController _reporteController;
   late final ReporteRepositoryImpl _reporteRepository;
   late final EmergenciaController _emergenciaController;
@@ -93,51 +88,9 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: ThemeData(useMaterial3: true),
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: IndexedStack(
-            index: _paginaSeleccionada,
-            children: [
-              ListaReportesView(controller: _reporteController),
-              EmergenciaView(controller: _emergenciaController),
-            ],
-          ),
-          floatingActionButton: _paginaSeleccionada == 0
-              ? FloatingActionButton.extended(
-                  onPressed: () => _abrirFormulario(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nuevo reporte'),
-                )
-              : null,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _paginaSeleccionada,
-            onDestinationSelected: (index) {
-              setState(() => _paginaSeleccionada = index);
-            },
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.assignment_outlined),
-                selectedIcon: Icon(Icons.assignment),
-                label: 'Reportes',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.warning_amber_outlined),
-                selectedIcon: Icon(Icons.warning_amber),
-                label: 'Impacto',
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _abrirFormulario(BuildContext context) {
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => FormularioReporteView(controller: _reporteController),
-        ),
+      home: NavigationView(
+        reporteController: _reporteController,
+        emergenciaController: _emergenciaController,
       ),
     );
   }
