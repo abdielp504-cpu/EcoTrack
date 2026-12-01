@@ -9,7 +9,9 @@ class ReporteDao {
   static const _columnas = <String>[
     'id',
     'codigo',
+    'titulo',
     'descripcion',
+    'categoria',
     'prioridad',
     'fecha',
     'sincronizado',

@@ -1,15 +1,11 @@
-import 'dart:async';
-
-import 'package:ecotrack_rutasegura/data/dao/reporte_dao.dart';
-import 'package:ecotrack_rutasegura/data/remote/reporte_remote_source.dart';
+import 'package:ecotrack_rutasegura/data/local/reporte_dao.dart';
+import 'package:ecotrack_rutasegura/data/remote/api_service.dart';
 import 'package:ecotrack_rutasegura/data/repositories/reporte_repository_impl.dart';
 import 'package:ecotrack_rutasegura/data/services/background_service.dart';
-import 'package:ecotrack_rutasegura/data/services/notificacion_service.dart';
-import 'package:ecotrack_rutasegura/presentation/controllers/alerta_impacto_controller.dart';
+import 'package:ecotrack_rutasegura/data/services/notification_service.dart';
+import 'package:ecotrack_rutasegura/presentation/controllers/emergencia_controller.dart';
 import 'package:ecotrack_rutasegura/presentation/controllers/reporte_controller.dart';
-import 'package:ecotrack_rutasegura/presentation/views/alerta_impacto_view.dart';
-import 'package:ecotrack_rutasegura/presentation/views/formulario_reporte_view.dart';
-import 'package:ecotrack_rutasegura/presentation/views/lista_reportes_view.dart';
+import 'package:ecotrack_rutasegura/presentation/views/navegacion_view.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -26,26 +22,27 @@ Future<void> main() async {
     return true;
   };
 
-  await NotificacionService.instance.inicializar();
-  await inicializarServicioEnSegundoPlano();
+  final notificaciones = NotificationService.instance;
+  await notificaciones.inicializar();
+  await registrarTareaPeriodica();
 
   final reporteDao = ReporteDao();
-  final reporteRemoteSource = ReporteRemoteSource();
-  final reporteRepository = ReporteRepositoryImpl(
-    reporteDao: reporteDao,
-    reporteRemoteSource: reporteRemoteSource,
+  final apiService = ApiService();
+  final reporteRepository = ReporteRepositoryImpl.conApi(
+    reporteDao,
+    apiService,
   );
   final reporteController = ReporteController(
     reporteRepository: reporteRepository,
-    notificador: NotificacionService.instance,
+    notificador: notificaciones,
   );
-  final alertaImpactoController = AlertaImpactoController();
+  final emergenciaController = EmergenciaController(notificaciones);
 
   runApp(
     MyApp(
       reporteController: reporteController,
       reporteRepository: reporteRepository,
-      alertaImpactoController: alertaImpactoController,
+      emergenciaController: emergenciaController,
     ),
   );
 }
@@ -55,35 +52,34 @@ class MyApp extends StatefulWidget {
     super.key,
     required this.reporteController,
     required this.reporteRepository,
-    required this.alertaImpactoController,
+    required this.emergenciaController,
   });
 
   final ReporteController reporteController;
   final ReporteRepositoryImpl reporteRepository;
-  final AlertaImpactoController alertaImpactoController;
+  final EmergenciaController emergenciaController;
 
   @override
   State<MyApp> createState() => _MyAppState();
 }
 
 class _MyAppState extends State<MyApp> {
-  int _paginaSeleccionada = 0;
   late final ReporteController _reporteController;
   late final ReporteRepositoryImpl _reporteRepository;
-  late final AlertaImpactoController _alertaImpactoController;
+  late final EmergenciaController _emergenciaController;
 
   @override
   void initState() {
     super.initState();
     _reporteController = widget.reporteController;
     _reporteRepository = widget.reporteRepository;
-    _alertaImpactoController = widget.alertaImpactoController;
+    _emergenciaController = widget.emergenciaController;
   }
 
   @override
   void dispose() {
     _reporteController.dispose();
-    _alertaImpactoController.dispose();
+    _emergenciaController.dispose();
     _reporteRepository.close();
     super.dispose();
   }
@@ -92,51 +88,9 @@ class _MyAppState extends State<MyApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: ThemeData(useMaterial3: true),
-      home: Builder(
-        builder: (context) => Scaffold(
-          body: IndexedStack(
-            index: _paginaSeleccionada,
-            children: [
-              ListaReportesView(controller: _reporteController),
-              AlertaImpactoView(controller: _alertaImpactoController),
-            ],
-          ),
-          floatingActionButton: _paginaSeleccionada == 0
-              ? FloatingActionButton.extended(
-                  onPressed: () => _abrirFormulario(context),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Nuevo reporte'),
-                )
-              : null,
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _paginaSeleccionada,
-            onDestinationSelected: (index) {
-              setState(() => _paginaSeleccionada = index);
-            },
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.assignment_outlined),
-                selectedIcon: Icon(Icons.assignment),
-                label: 'Reportes',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.warning_amber_outlined),
-                selectedIcon: Icon(Icons.warning_amber),
-                label: 'Impacto',
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _abrirFormulario(BuildContext context) {
-    unawaited(
-      Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => FormularioReporteView(controller: _reporteController),
-        ),
+      home: NavigationView(
+        reporteController: _reporteController,
+        emergenciaController: _emergenciaController,
       ),
     );
   }

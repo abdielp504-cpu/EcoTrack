@@ -24,21 +24,28 @@ class DatabaseHelper {
 
     return openDatabase(
       fullPath,
-      version: 1,
-      onCreate: (Database db, int version) async {
-        await db.execute('''
-          CREATE TABLE reportes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            codigo TEXT NOT NULL,
-            titulo TEXT NOT NULL,
-            descripcion TEXT,
-            categoria TEXT NOT NULL,
-            prioridad INTEGER NOT NULL,
-            fecha TEXT NOT NULL,
-            sincronizado INTEGER NOT NULL DEFAULT 0
-          )
-        ''');
+      version: 2,
+      onCreate: (Database db, int version) => _crearTablaReportes(db),
+      onUpgrade: (Database db, int versionAnterior, int versionNueva) async {
+        // Se recrea la tabla para quitar esquemas antiguos incompatibles.
+        await db.execute('DROP TABLE IF EXISTS reportes');
+        await _crearTablaReportes(db);
       },
     );
   }
+}
+
+Future<void> _crearTablaReportes(Database db) async {
+  await db.execute('''
+    CREATE TABLE reportes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      codigo TEXT NOT NULL,
+      titulo TEXT NOT NULL,
+      descripcion TEXT NOT NULL,
+      categoria TEXT NOT NULL,
+      prioridad INTEGER NOT NULL,
+      fecha TEXT NOT NULL,
+      sincronizado INTEGER NOT NULL DEFAULT 0
+    )
+  ''');
 }
